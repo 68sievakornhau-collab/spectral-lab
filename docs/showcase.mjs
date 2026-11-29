@@ -59,7 +59,8 @@ function drawRecordedRows(rows) {
   const points = rows.filter(row => Number.isFinite(row.lambdaMax) && Number.isFinite(row.absorbanceAtLambdaMax));
   const width = Math.max(280, canvas.clientWidth || 580), height = 230, ratio = devicePixelRatio || 1;
   canvas.width = width * ratio; canvas.height = height * ratio;
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext?.('2d');
+  if(!context){canvas.setAttribute('aria-label','Canvas 2D is unavailable; recorded values remain available in the model metadata');return}
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
   const left = 54, right = width - 18, top = 18, bottom = height - 38;
@@ -159,7 +160,7 @@ function render(data) {
       detail.addEventListener('click', () => showRecord(snapshot, substance));
       body.append(eyebrow, title, status, facts, detail, link);
       card.append(visual, body);
-      cardVisibility?.observe(card);
+      if(cardVisibility)cardVisibility.observe(card);else card.setAttribute('data-visible','');
       return card;
     }));
     const latestRows = entries.reduce((sum, entry) => sum + (Array.isArray(entry.substance.rows) ? entry.substance.rows.length : 0), 0);

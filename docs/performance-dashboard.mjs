@@ -18,7 +18,7 @@ function draw(records) {
   const width = Math.max(320, canvas.clientWidth || 900), height = Math.max(330, 58 + records.length * 42), ratio = devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
   canvas.style.height = height + 'px';
-  const ctx = canvas.getContext('2d'); ctx.setTransform(ratio,0,0,ratio,0,0); ctx.clearRect(0,0,width,height);
+  const ctx = canvas.getContext?.('2d'); if(!ctx){canvas.setAttribute('aria-label','Canvas 2D is unavailable; performance values remain in the table');return} ctx.setTransform(ratio,0,0,ratio,0,0); ctx.clearRect(0,0,width,height);
   const left = Math.min(155, Math.max(104, width * .22)), plotRight = width - 18;
   const split = (left + plotRight) / 2, upperTop = 38, lowerTop = 205, rowH = Math.min(26, 126 / Math.max(1, records.length));
   ctx.font = '11px system-ui'; ctx.fillStyle = '#414a54'; ctx.textAlign = 'left';
@@ -98,4 +98,13 @@ fetch('simulation-databases.json').then(response => {
 });
 
 selector.addEventListener('change', render);
-new ResizeObserver(() => { if (active) draw(active.substance.params || []); }).observe(canvas);
+canvas.addEventListener('pointermove',event=>{
+  if(!active)return;
+  const rows=active.substance.params||[],height=canvas.clientHeight,rowH=Math.min(26,126/Math.max(1,rows.length));
+  const y=event.offsetY,upper=Math.floor((y-42)/rowH),lower=Math.floor((y-209)/rowH);
+  const index=y>=205?lower:upper,parameter=rows[index];
+  if(parameter)canvas.title=`${parameter.key} · CV R² ${format(parameter.cvR2)} · CV RMSE ${format(parameter.cvRMSE)} · ${parameter.method||parameter.model?.type||'—'}`;
+});
+canvas.addEventListener('pointerleave',()=>{canvas.title=''});
+if('ResizeObserver'in window)new ResizeObserver(() => { if (active) draw(active.substance.params || []); }).observe(canvas);
+else window.addEventListener('resize',()=>{if(active)draw(active.substance.params||[])},{passive:true});

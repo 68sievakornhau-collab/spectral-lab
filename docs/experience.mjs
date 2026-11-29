@@ -55,6 +55,7 @@ if('IntersectionObserver'in window)new IntersectionObserver(entries=>{
   const visible=entries[0].isIntersecting;opticalBench.toggleAttribute('data-visible',visible);
   if(!visible&&opticalTimer)stopOptical();
 }).observe(opticalBench);
+else opticalBench.setAttribute('data-visible','');
 
 const plot=$('playgroundPlot');
 const sliders=['H1','Mu1','Sigma1','H2','Mu2','Sigma2'];
@@ -82,4 +83,5 @@ for(const key of sliders) $('play'+key).addEventListener('input',drawPlayground)
 let playgroundVisible=true;
 if('IntersectionObserver'in window){playgroundVisible=false;new IntersectionObserver(entries=>{playgroundVisible=entries[0].isIntersecting;if(playgroundVisible)drawPlayground()},{rootMargin:'120px'}).observe(plot)}
 if('ResizeObserver'in window)new ResizeObserver(()=>{if(playgroundVisible)drawPlayground()}).observe(plot);
+else window.addEventListener('resize',()=>{if(playgroundVisible)drawPlayground()},{passive:true});
 drawPlayground();

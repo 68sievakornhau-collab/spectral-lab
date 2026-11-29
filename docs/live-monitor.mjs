@@ -6,7 +6,7 @@ let packetCount = 0;
 function draw() {
   const width = Math.max(220, canvas.clientWidth || 520), height = 126, ratio = devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); canvas.style.height = height + 'px';
-  const ctx = canvas.getContext('2d'); ctx.setTransform(ratio,0,0,ratio,0,0); ctx.clearRect(0,0,width,height);
+  const ctx = canvas.getContext?.('2d'); if(!ctx)return; ctx.setTransform(ratio,0,0,ratio,0,0); ctx.clearRect(0,0,width,height);
   const left = 38, right = width - 9, top = 9, bottom = height - 24;
   ctx.strokeStyle = '#e4e7ea'; ctx.fillStyle = '#747d87'; ctx.font = '10px system-ui'; ctx.textAlign = 'right';
   const high = Math.max(1,...data.flatMap(frame => [frame.R,frame.G,frame.B]));
@@ -36,4 +36,5 @@ document.addEventListener('spectral:connection-state', event => {
   draw();
 });
 if ('ResizeObserver' in window) new ResizeObserver(draw).observe(canvas);
+else window.addEventListener('resize',draw,{passive:true});
 draw();
