@@ -2,6 +2,7 @@ import {Sensor, bluetoothRequestOptions} from './ble.mjs';
 import {channels, snapshotsByDate, preview, reconstruct, summarize} from './science.mjs';
 import {drawChart, download, spectrumCsv} from './chart.mjs';
 import {Measurement} from './measurement.mjs';
+import {buildReport, gaussianCsv, reportText} from './report.mjs';
 import './motion.mjs';
 import {showSensorPose, showAnalysisPose} from './scientist.mjs';
 
@@ -28,12 +29,12 @@ const bluetoothIssue = bluetoothAvailabilityIssue();
 const format = v => v.toLocaleString('en-US', {maximumSignificantDigits: 8});
 let snapshots = [], substanceCatalog = [], selectedSubstance = null, loadingModels = false, reading = 0, connecting = false, status = 'disconnected';
 let last = null, previewFrames = [], current = null, result = null;
+let report = null;
 let connectionFailed = false;
 const model = () => selectedSubstance?.model;
 const receiving = () => status === 'receiving';
 const clock = new Intl.DateTimeFormat('th-TH', {timeStyle:'medium'});
 const modelNames = {linear:'Linear', quadratic:'Quadratic', exponential:'Exponential', logarithmic:'Logarithmic', power:'Power'};
-const metricLabels = new Set(['Mean R ± SD','Mean G ± SD','Mean B ± SD','N','Maximum Absorption Wavelength (λmax)','Maximum Absorbance']);
 
 const featureDimensions = {linear:3,quadratic:6,exponential:3,logarithmic:3,power:3};
 const requiredGaussianParameters = ['H1','mu1','sigma1','H2','mu2','sigma2'];
@@ -66,14 +67,15 @@ function substanceInputNotice(entry) {
   if (entry.model.rgbInputType === 'display-rgb') {
     return `โมเดล ${entry.compound} ฝึกด้วย Display RGB (0–255) จึงใช้กับ Sensor Raw Counts ไม่ได้ ต้องใช้โมเดลที่ฝึกและบันทึกชนิดอินพุตเป็น raw-counts`;
   }
-  if (typeof entry.model.rgbInputType === 'string') {
-    return `โมเดล ${entry.compound} ระบุอินพุตเป็น ${entry.model.rgbInputType} ซึ่งไม่ตรงกับ Sensor Raw Counts`;
+  const inputType = entry.model.rgbInputType;
+  if (typeof inputType === 'string' && inputType !== 'unknown') {
+    return `โมเดล ${entry.compound} ระบุอินพุตเป็น ${inputType} แต่ยังไม่มีสูตรแปลงจาก Sensor Raw Counts ที่เว็บรองรับ`;
   }
   const values = ['R','G','B'].map(key => {
     const channel = entry.model.rows.map(row => row[key]);
     return `${key} ${format(Math.min(...channel))}–${format(Math.max(...channel))}`;
   }).join(', ');
-  return `ชุดฝึก ${entry.compound} มีค่า ${values} และไม่มี metadata ยืนยันหน่วยหรือการแปลงเป็น Sensor Raw Counts จึงยังทำนายไม่ได้ ต้องใช้โมเดลที่ยืนยัน rgbInputType: "raw-counts"`;
+  return `ชุดฝึก ${entry.compound} มีค่า ${values} แต่ยังไม่ทราบหน่วยของข้อมูลฝึกและสูตรแปลงจาก Sensor Raw Counts จึงยังคำนวณจากเซนเซอร์ไม่ได้`;
 }
 
 function route() {
@@ -110,19 +112,23 @@ function controls() {
 function clearResult() {
   showAnalysisPose('idle');
   result = null;
+  report = null;
   $('plot').classList.remove('reveal-spectrum');
   $('plot').hidden = $('legend').hidden = true;
   $('chartEmpty').hidden = false;
-  summary([]);
+  renderReport(null);
 }
 
-function summary(rows) {
-  let entry = 0;
-  $('results').replaceChildren(...rows.map(([key, value]) => {
+function facts(id, rows) {
+  $(id).replaceChildren(...rows.map(([key, value, hint], index) => {
     const group = document.createElement('div');
     const term = document.createElement('dt'), detail = document.createElement('dd');
-    group.className = metricLabels.has(key) ? 'metric' : 'metadata';
-    if (group.className === 'metric') group.style.setProperty('--entry', entry++);
+    if (hint) {
+      group.className = 'metric';
+      group.style.setProperty('--entry', index);
+      term.title = hint;
+      term.tabIndex = 0;
+    }
     term.textContent = key;
     detail.textContent = value;
     group.append(term, detail);
@@ -130,8 +136,46 @@ function summary(rows) {
   }));
 }
 
+function tableRows(id, rows) {
+  $(id).replaceChildren(...rows.map(row => {
+    const tr = document.createElement('tr');
+    row.forEach((value, index) => {
+      const cell = document.createElement(index === 0 ? 'th' : 'td');
+      if (index === 0) cell.scope = 'row';
+      cell.textContent = value;
+      tr.append(cell);
+    });
+    return tr;
+  }));
+}
+
+export function renderReport(data) {
+  $('reportEmpty').hidden = !!data;
+  $('analysisReport').hidden = !data;
+  facts('results', data?.metrics ?? []);
+  facts('reportSample', data?.sample ?? []);
+  facts('reportConcentration', data?.concentration.rows ?? []);
+  facts('reportModel', data?.modelInfo ?? []);
+  tableRows('reportGaussian', data?.gaussian ?? []);
+  tableRows('reportPerformance', data?.performance ?? []);
+  set('reportWavelength', data?.wavelengthDetails ?? '');
+  set('reportEquation', data?.equation ?? '');
+  set('reportStatus', '');
+}
+
+async function copyReportText(value) {
+  const activeReport = report;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (report === activeReport) set('reportStatus', 'คัดลอกแล้ว');
+  } catch {
+    if (report === activeReport) set('reportStatus', 'คัดลอกอัตโนมัติไม่ได้ สามารถเลือกข้อความในรายงานเพื่อคัดลอกได้');
+  }
+}
+
 function setStatus(state, name) {
   status = state;
+  document.dispatchEvent(new CustomEvent('spectral:connection-state', {detail:{state}}));
   set('analysisStatus', labels[state]);
   $('analysisStatus').dataset.state = state;
   if (state !== 'disconnected') connectionFailed = false;
@@ -189,6 +233,7 @@ const sensor = new Sensor({
     const receivedAt = new Date(performance.timeOrigin + frame.time);
     set('lastUpdated', clock.format(receivedAt));
     $('lastUpdated').dateTime = receivedAt.toISOString();
+    document.dispatchEvent(new CustomEvent('spectral:rgb-frame', {detail:{R:frame.R,G:frame.G,B:frame.B,time:frame.time,sequence:frame.sequence}}));
     current?.measurement.accept(frame);
   }
 });
@@ -264,6 +309,7 @@ function finish(reason) {
   current = null;
   clearInterval(capture.timer);
   $('measurementProgress').hidden = true;
+  $('measurementRingWrap').hidden = true;
   try {
     if (reason) throw Error(reason);
     const frames = capture.measurement.frames;
@@ -271,33 +317,26 @@ function finish(reason) {
     if (frames.some(f => f.gain !== first.gain || f.atime !== first.atime)) {
       throw Error('Gain หรือ Integration Time เปลี่ยนระหว่างวัด กรุณาวัดใหม่');
     }
-    const {mean, sd, n} = summarize(frames);
-    const rows = [['Selected Substance', capture.selection.compound], ['N', n],
-      ...channels.map(key => ['Mean ' + key + ' ± SD', format(mean[key]) + ' ± ' + format(sd[key])])];
-    summary(rows);
+    const stats = summarize(frames);
     if (!capture.selection.compatible) {
       throw Error(substanceInputNotice(capture.selection));
     }
-    const predicted = reconstruct(capture.model, mean);
+    const predicted = reconstruct(capture.model, stats.mean);
+    const nextReport = buildReport(capture, stats, predicted, new Date(performance.timeOrigin + capture.measurement.start));
     $('plot').hidden = $('legend').hidden = false;
     drawChart($('plot'), predicted);
     $('plot').classList.add('reveal-spectrum');
-    result = predicted;
-    $('baselineLegend').hidden = !result.hasBaseline;
+    $('baselineLegend').hidden = !predicted.hasBaseline;
     $('chartEmpty').hidden = true;
-    const gaussian = result.peaks.map((peak,index) => `Peak ${index + 1}: H ${format(peak.H)}, μ ${format(peak.mu)} nm, σ ${format(peak.sigma)} nm`);
-    if (result.hasBaseline) gaussian.push('Baseline ' + format(result.baseline));
-    summary([...rows,
-      ['Gaussian Parameters', gaussian.join(' · ')],
-      ['Maximum Absorption Wavelength (λmax)', format(result.maximum.wavelength) + ' nm'],
-      ['Maximum Absorbance', format(result.maximum.total)]]);
+    renderReport(nextReport);
+    report = nextReport;
+    result = predicted;
     showAnalysisPose('completed');
     set('measurement', result.outside.length
       ? 'Extrapolation · RGB นอกช่วงฝึกในช่อง ' + result.outside.join(', ')
       : 'เก็บข้อมูลและคำนวณสเปกตรัมเสร็จแล้ว');
   } catch (error) {
-    $('plot').hidden = $('legend').hidden = true;
-    $('chartEmpty').hidden = false;
+    clearResult();
     $('measurement').dataset.state = 'error';
     showAnalysisPose('inspecting');
     set('measurement', error.message);
@@ -346,9 +385,14 @@ $('simulate').onclick = () => {
   const progress = $('measurementProgress');
   progress.value = 0;
   progress.hidden = false;
+  $('measurementRingWrap').hidden = false;
+  $('measurementRing').style.setProperty('--ring-progress','0%');
+  set('measurementRingValue','3.0');
   current = {model:model(), selection:selectedSubstance, measurement, timer:setInterval(() => {
     const left = measurement.end - performance.now();
     progress.value = progress.max - left;
+    $('measurementRing').style.setProperty('--ring-progress',String(Math.min(100,progress.value / progress.max * 100))+'%');
+    set('measurementRingValue',Math.max(0,left / 1000).toFixed(1));
     if (left <= 0) finish();
     else set('measurement', 'Collecting RGB Data · ' + (left / 1000).toFixed(1) + ' s · N=' + measurement.frames.length);
   }, 50)};
@@ -363,6 +407,14 @@ $('png').onclick = () => $('plot').toBlob(blob => {
 $('csv').onclick = () => {
   if (result) download(new Blob([spectrumCsv(result)], {type:'text/csv;charset=utf-8'}), 'spectral-lab.csv');
 };
+$('gaussianCsv').onclick = () => {
+  if (report) download(new Blob(['\uFEFF', gaussianCsv(report)], {type:'text/csv;charset=utf-8'}), 'spectral-lab-gaussian.csv');
+};
+$('copyEquation').onclick = () => { if (report) copyReportText(report.equation); };
+$('copyResults').onclick = () => {
+  if (report) copyReportText(reportText(report, $('reportValidationNote').textContent));
+};
+$('printReport').onclick = () => { if (report) window.print(); };
 setInterval(() => {
   if (last && performance.now() - last.time > 3500) setStatus('waiting');
 }, 250);

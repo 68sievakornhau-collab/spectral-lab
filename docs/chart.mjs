@@ -9,23 +9,24 @@ export function drawChart(canvas, result) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
   const left = compact ? 62 : 82, top = 44, right = width - 23, bottom = height - 70;
-  const curves = [['peak1', '#f98fae'], ['peak2', '#70c6ff'], ['total', '#d6f1ff']];
-  if (result.hasBaseline) curves.push(['baseline', '#a7b0c3']);
+  const curves = [['peak1', '#c64e70'], ['peak2', '#3477b9'], ['total', '#293744']];
+  if (result.hasBaseline) curves.push(['baseline', '#9099a3']);
   const values = result.curve.flatMap(point => curves.map(([key]) => point[key]));
-  const lo = Math.min(0, ...values), hi = Math.max(0, ...values);
+  const lo = Math.min(0, ...values), hi = Math.max(0, result.maximum.total, ...values);
   const span = hi - lo || 1;
   const x = wavelength => left + (wavelength - 350) * (right - left) / 450;
   const y = value => bottom - (value - lo) / span * (bottom - top);
-  ctx.fillStyle = '#091b30';
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = '#e1edfa';
+  ctx.fillStyle = '#28323e';
   ctx.font = compact ? 'bold 12px system-ui' : 'bold 16px system-ui';
   ctx.textAlign = 'center';
   ctx.fillText('RGB-Predicted Absorption Spectrum', width / 2, 24, width - 20);
   ctx.font = compact ? '11px system-ui' : '13px system-ui';
   for (let i = 0; i <= 5; i++) {
     const value = lo + i * span / 5;
-    ctx.strokeStyle = '#2b4460';
+    ctx.strokeStyle = '#e3e7ea';
+    ctx.fillStyle = '#555f6a';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(left, y(value));
@@ -52,6 +53,23 @@ export function drawChart(canvas, result) {
     ctx.stroke();
   }
   ctx.setLineDash([]);
+  const maxX = x(result.maximum.wavelength), maxY = y(result.maximum.total);
+  ctx.strokeStyle = ctx.fillStyle = '#ffd181';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(maxX, top);
+  ctx.lineTo(maxX, bottom);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(maxX, maxY, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = '11px system-ui';
+  ctx.textAlign = maxX > (left + right) / 2 ? 'right' : 'left';
+  ctx.fillText('λmax ' + Number(result.maximum.wavelength.toPrecision(7)) + ' nm',
+    maxX + (ctx.textAlign === 'right' ? -6 : 6), top - 5);
+  ctx.textAlign = 'center';
   ctx.font = compact ? '10px system-ui' : '12px system-ui';
   const names = {peak1:'Peak 1',peak2:'Peak 2',total:'Total spectrum',baseline:'Baseline'};
   curves.forEach(([key,color],i) => {

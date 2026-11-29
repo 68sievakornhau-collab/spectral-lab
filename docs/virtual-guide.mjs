@@ -13,19 +13,24 @@ if (guide) {
       status:'เลือก snapshot และสารอ้างอิง',caption:'STEP 02 · เลือกฐานข้อมูลอ้างอิง',pose:'selecting',position:240,icon:'▤'
     },
     {
-      title:'วัดค่า Raw RGB',
-      description:'วางตัวอย่างตรงตำแหน่งเซนเซอร์ ระบบจะรวบรวมค่าหลายครั้งและแสดงค่าเฉลี่ยก่อนวิเคราะห์',
-      status:'กำลังอ่านตัวอย่างและหาค่าเฉลี่ย · ภาพสาธิต',caption:'STEP 03 · อ่านค่า RGB จากตัวอย่าง',pose:'measuring',position:386,icon:'◉'
+      title:'เตรียมแหล่งกำเนิดแสงและตัวอย่าง',
+      description:'วางคิวเวตต์ในแนวแสงของชุดทดลอง เพื่อให้สีของตัวอย่างส่งผลต่อสัญญาณที่ไปยังเซนเซอร์',
+      status:'จัดแนวแสงผ่านตัวอย่าง · ภาพสาธิต',caption:'STEP 03 · จัดแสงและตัวอย่าง',pose:'measuring',position:386,icon:'◉'
     },
     {
-      title:'วิเคราะห์ข้อมูล',
-      description:'นำค่า RGB ไปเทียบกับ Regression ในฐานข้อมูล เพื่อประมาณพารามิเตอร์ของแบบจำลอง Gaussian',
-      status:'จับคู่ RGB กับแบบจำลองอ้างอิง',caption:'STEP 04 · ประมาณพารามิเตอร์ Gaussian',pose:'analyzing',position:486,icon:'ƒ'
+      title:'วัดค่า Raw RGB',
+      description:'เซนเซอร์อ่านสัญญาณสีหลายเฟรม ระบบเก็บ Raw Counts และคำนวณค่าเฉลี่ยพร้อมส่วนเบี่ยงเบนมาตรฐาน',
+      status:'อ่าน RGB หลายเฟรม · ภาพสาธิตเท่านั้น',caption:'STEP 04 · อ่านค่า RGB จากตัวอย่าง',pose:'measuring',position:386,icon:'◉'
+    },
+    {
+      title:'วิเคราะห์ด้วย Regression',
+      description:'เมื่อชนิดและหน่วยอินพุตสอดคล้องกัน Regression จะประมาณพารามิเตอร์ Gaussian จากฐานข้อมูลของสารที่เลือก',
+      status:'จับคู่ RGB กับแบบจำลองอ้างอิง',caption:'STEP 05 · ประมาณพารามิเตอร์ Gaussian',pose:'analyzing',position:486,icon:'ƒ'
     },
     {
       title:'สร้างสเปกตรัม',
-      description:'ระบบนำพารามิเตอร์ที่ประมาณได้มาสร้างเส้นสเปกตรัม เพื่อช่วยสำรวจผลการวิเคราะห์',
-      status:'สาธิตการสร้างกราฟสเปกตรัม',caption:'STEP 05 · สร้างกราฟสเปกตรัม',pose:'presenting',position:486,icon:'∿'
+      description:'พารามิเตอร์ Gaussian ที่คำนวณได้ใช้สร้างเส้นดูดกลืนช่วง 350–800 nm และแสดงผลให้ตรวจสอบหรือส่งออก',
+      status:'สาธิตการสร้างกราฟสเปกตรัม',caption:'STEP 06 · สร้างกราฟสเปกตรัม',pose:'presenting',position:486,icon:'∿'
     }
   ];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,7 +72,7 @@ if (guide) {
     completed = false;
     guide.dataset.step = String(index + 1);
     $('guideStage').dataset.step = String(index + 1);
-    $('guideStageIndex').textContent = String(index + 1).padStart(2,'0') + ' / 05';
+    $('guideStageIndex').textContent = String(index + 1).padStart(2,'0') + ' / 06';
     $('guideStepNumber').textContent = 'STEP ' + String(index + 1).padStart(2,'0');
     $('guideStepTitle').textContent = step.title;
     $('guideStepDescription').textContent = step.description;
@@ -82,12 +87,12 @@ if (guide) {
       else button.removeAttribute('aria-current');
     });
     clearGuideReadout();
-    $('guideReadout').style.display = index === 2 ? 'grid' : 'none';
-    $('guideReadoutNote').style.display = index === 2 ? 'block' : 'none';
-    $('guideGaussian').style.display = index === 3 ? 'block' : 'none';
-    $('guideModelNote').style.display = index === 3 ? 'block' : 'none';
+    $('guideReadout').style.display = index === 3 ? 'grid' : 'none';
+    $('guideReadoutNote').style.display = index === 3 ? 'block' : 'none';
+    $('guideGaussian').style.display = index === 4 ? 'block' : 'none';
+    $('guideModelNote').style.display = index === 4 ? 'block' : 'none';
     const walker = $('guideWalker');
-    const facingLeft = index === 4;
+    const facingLeft = index >= 4;
     walker.setAttribute('transform',`translate(${step.position} 145) scale(.78)`);
     $('guideWalker').querySelector('.guide-facing').style.transform = facingLeft ? 'scaleX(-1)' : '';
     guide.dataset.pose = walk && started && !motionIsReduced() ? 'walking' : step.pose;
@@ -99,7 +104,7 @@ if (guide) {
     }
     $('guideArtDescription').textContent = `ขั้นตอน ${index + 1}: ${step.title} ห้องทดลองเสมือนแสดงการสาธิตประกอบคำอธิบาย`;
     refreshControls();
-    if (index === 2) {
+    if (index === 3) {
       setGuideReadout([118,164,201]);
       if (playing) startIllustrativeReadout();
     }
@@ -125,7 +130,7 @@ if (guide) {
     clearTimers();
     playing = false; completed = true; started = true;
     guide.dataset.playback = 'paused';
-    $('guideStateText').textContent = 'เรียนรู้ครบทั้ง 5 ขั้นตอนแล้ว';
+    $('guideStateText').textContent = 'เรียนรู้ครบทั้ง 6 ขั้นตอนแล้ว';
     $('guideStageCaption').textContent = 'ORIENTATION COMPLETE · พร้อมเริ่มทดลองจริง';
     $('guideComplete').hidden = false;
     $('guideProgress').value = steps.length;
@@ -180,7 +185,7 @@ if (guide) {
       playing = true;
       guide.dataset.playback = 'playing';
       $('guideStateText').textContent = steps[index].status;
-      if (index === 2) startIllustrativeReadout();
+      if (index === 3) startIllustrativeReadout();
       scheduleConnectionCue();
       queueNext();
     }

@@ -102,9 +102,39 @@ progress{display:block;width:100%;height:.6rem;margin-top:.75rem;accent-color:va
 .export-actions{margin-top:14px}
 #results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:.8rem}
 #results div{min-width:0;border:1px solid #2c4965;border-radius:10px;padding:10px;background:#0b1d32}
-#results .metadata{grid-column:1/-1}
 #results dt{color:var(--muted);font-size:.82rem}
 #results dd{font-family:var(--display);font-weight:650;font-variant-numeric:tabular-nums}
+#reportEmpty{margin-top:.5rem}
+#analysisReport section{margin-top:1.3rem;padding-top:.85rem;border-top:1px solid var(--border)}
+#analysisReport h3{margin:0 0 .55rem;font:650 1rem var(--display)}
+#analysisReport [title]{text-decoration:underline dotted;text-underline-offset:.2em}
+.report-facts>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.5rem;padding:.3rem 0}
+.report-facts dt{color:var(--muted);overflow-wrap:anywhere}
+.report-table{overflow-x:auto;margin-top:.55rem}
+.report-table table{width:100%;border-collapse:collapse;font-size:.85rem}
+.report-table th,.report-table td{border-bottom:1px solid var(--border);padding:.48rem;text-align:left;vertical-align:top}
+.report-table thead{background:#102943}
+#reportGaussian td:nth-child(5){min-width:11rem;overflow-wrap:anywhere}
+#reportGaussian td:nth-child(6){min-width:8rem}
+.report-equation{overflow-wrap:anywhere;padding:.7rem;margin:.5rem 0;background:#0b1d32;border-radius:8px;font-variant-numeric:tabular-nums}
+#reportStatus{margin-top:.5rem}
+@media(max-width:385px){.report-facts>div{grid-template-columns:1fr;gap:0}}
+@media print{
+  :root,body{color:#101820!important;background:#fff!important;color-scheme:light}
+  body:has(#analysisReport:not([hidden]))>*:not(main),
+  #analysis>.page-head,#analysis aside,#analysis .analysis-scientist,#analysis .legend,
+  #analysisReport button,#reportStatus,#analysis .export-actions{display:none!important}
+  main.shell{width:100%;max-width:none;padding:0}
+  #analysis .layout,#analysis .analysis-main{display:block}
+  #analysis .card{background:transparent!important;border:0;box-shadow:none;padding:0;margin:0 0 10pt}
+  #analysis .card *{color:#101820;animation:none!important}
+  #plot{max-width:100%;break-inside:avoid;print-color-adjust:exact}
+  #results div,.report-equation,.report-table thead{background:transparent}
+  .report-table{overflow:visible}
+  .report-table tr,.report-facts>div{break-inside:avoid}
+  #reportGaussian td:nth-child(n){min-width:0}
+  #analysisReport h3{break-after:avoid}
+}
 .motion-paused .lab-art *,.motion-paused .atmosphere::after,.motion-paused .status::before{animation-play-state:paused}
 @media(max-width:930px){.shell{width:calc(100% - 52px)}.hero{min-height:360px}.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}}
 @media(max-width:720px){.shell{width:calc(100% - 32px)}main{padding-top:17px}.hero{grid-template-columns:1fr;gap:0;min-height:0}.hero-copy{padding:26px 0 0}.hero h1{font-size:clamp(3.15rem,11vw,6.2rem);line-height:.9;margin-bottom:16px}.hero h1 br,.desktop-break{display:none}.hero h1 span{margin-left:.12em}.hero-figure{width:min(100%,530px);margin-inline:auto}.sensor-readouts,.layout{grid-template-columns:1fr}.sensor-readouts{gap:10px}.sensor-card{padding:17px}.masthead{gap:8px}.export-actions button{font-size:.85rem}}

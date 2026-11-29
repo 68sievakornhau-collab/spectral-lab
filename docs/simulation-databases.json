@@ -12,6 +12,8 @@
       "substances": [
         {
           "compound": "Methyl orange",
+          "rgbInputType": "unknown",
+          "rgbInputTransform": null,
           "rows": [
             {
               "compound": "Methyl orange",
@@ -357,6 +359,8 @@
       "substances": [
         {
           "compound": "Methylene blue",
+          "rgbInputType": "unknown",
+          "rgbInputTransform": null,
           "rows": [
             {
               "compound": "Methylene blue",
@@ -759,6 +763,8 @@
       "substances": [
         {
           "compound": "Crystal violet",
+          "rgbInputType": "unknown",
+          "rgbInputTransform": null,
           "rows": [
             {
               "compound": "Crystal violet",
