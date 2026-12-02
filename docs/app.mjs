@@ -61,8 +61,11 @@ function completeSubstance(substance) {
 
 function absorbanceCompatible(substance) {
   return substance?.rgbInputType === 'channel-absorbance' &&
-    substance.rgbInputTransform === 'cm34725-dark-blank-v1' && completeSubstance(substance);
+    (substance.rgbInputTransform == null || calibrationVerified(substance)) && completeSubstance(substance);
 }
+
+const calibrationVerified = substance => substance.rgbInputTransform === 'cm34725-dark-blank-v1';
+const experimentalNotice = 'โหมดทดลอง · วิธีสอบเทียบเดิมยังไม่ยืนยัน ความแม่นยำของผลยังไม่ผ่านการตรวจสอบ';
 
 function substanceInputNotice(entry) {
   if (!entry) return 'เลือกชนิดสารละลายก่อนเริ่มวิเคราะห์';
@@ -376,7 +379,7 @@ function refreshSubstance() {
     modelNames[parameter.model?.type] || (parameter.method === 'Mean' ? 'Mean' : null)).filter(Boolean));
   set('modelTypes', [...types].join(' · ') || '—');
   set('databaseNote', selectedSubstance?.compatible
-    ? ''
+    ? (calibrationVerified(g) ? '' : experimentalNotice)
     : substanceInputNotice(selectedSubstance));
   set('measurement', '');
   delete $('measurement').dataset.state;
@@ -445,7 +448,7 @@ function finish(reason) {
     result = predicted;
     showAnalysisPose('completed');
     set('measurement', result.outside.length
-      ? `คำเตือน · การทำนายนอกช่วงข้อมูลในช่อง ${result.outside.map(key => 'A_' + key).join(', ')} ผลนี้ใช้สำรวจได้ แต่ยังไม่มีการยืนยันความแม่นยำในช่วงดังกล่าว`
+      ? `ทำนายนอกช่วงข้อมูล (${result.outside.map(key => 'A_' + key).join(', ')}) · ยังไม่ยืนยันความแม่นยำ`
       : 'เก็บข้อมูลและคำนวณสเปกตรัมเสร็จแล้ว');
   } catch (error) {
     clearResult();
