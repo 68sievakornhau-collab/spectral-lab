@@ -66,7 +66,15 @@ function absorbanceCompatible(substance) {
 
 function substanceInputNotice(entry) {
   if (!entry) return 'เลือกชนิดสารละลายก่อนเริ่มวิเคราะห์';
-  return `ยังยืนยันไม่ได้ว่าแบบจำลองของ ${entry.compound} รองรับค่าการดูดกลืนแสงจากชุดวัดนี้`;
+  if (!entry.complete) return `พารามิเตอร์ที่ใช้สร้างกราฟของ ${entry.compound} ไม่ครบหรือไม่ถูกต้อง`;
+  const type = entry.model.rgbInputType;
+  if (!type || type === 'unknown') {
+    return `ยังยืนยันไม่ได้ว่าค่า R/G/B ที่ใช้สร้างแบบจำลองของ ${entry.compound} คือ A_R/A_G/A_B และใช้สูตรกับค่าอ้างอิง Dark/Blank วิธีเดียวกับชุดวัดนี้`;
+  }
+  if (type !== 'channel-absorbance') {
+    return `ชนิดข้อมูลที่ใช้สร้างแบบจำลองของ ${entry.compound} ไม่ตรงกับค่าการดูดกลืนแสงที่วัดได้`;
+  }
+  return `ยังยืนยันไม่ได้ว่าแบบจำลองของ ${entry.compound} ใช้สูตรและวิธีสอบเทียบ Dark/Blank เดียวกับชุดวัดนี้`;
 }
 
 const pages = {home:'homeLink', sensor:'connectionLink', analysis:'analysisLink', tutorial:'tutorialLink', experiment:'experimentLink'};
@@ -82,8 +90,9 @@ function route() {
 }
 
 function renderAbsorbance(stats) {
+  const display = value => value.toLocaleString('en-US', {maximumSignificantDigits: 4});
   facts('absorbanceReadout', channels.map(key => ['A_' + key, stats ?
-    format(stats.mean[key]) + ' ± ' + format(stats.sd[key]) + ' SD' : '—']));
+    display(stats.mean[key]) + ' ± ' + display(stats.sd[key]) + ' SD' : '—']));
 }
 
 function controls() {
@@ -436,7 +445,7 @@ function finish(reason) {
     result = predicted;
     showAnalysisPose('completed');
     set('measurement', result.outside.length
-      ? 'คำเตือน · ค่าที่วัดอยู่นอกช่วงที่แบบจำลองรองรับ'
+      ? `คำเตือน · การทำนายนอกช่วงข้อมูลในช่อง ${result.outside.map(key => 'A_' + key).join(', ')} ผลนี้ใช้สำรวจได้ แต่ยังไม่มีการยืนยันความแม่นยำในช่วงดังกล่าว`
       : 'เก็บข้อมูลและคำนวณสเปกตรัมเสร็จแล้ว');
   } catch (error) {
     clearResult();
