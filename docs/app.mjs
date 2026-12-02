@@ -74,7 +74,7 @@ function substanceInputNotice(entry) {
   if (type !== 'channel-absorbance') {
     return `ชนิดข้อมูลที่ใช้สร้างแบบจำลองของ ${entry.compound} ไม่ตรงกับค่าการดูดกลืนแสงที่วัดได้`;
   }
-  return `ยังยืนยันไม่ได้ว่าแบบจำลองของ ${entry.compound} ใช้สูตรและวิธีสอบเทียบ Dark/Blank เดียวกับชุดวัดนี้`;
+  return `ยืนยันแล้วว่าแบบจำลองของ ${entry.compound} ใช้ A_R/A_G/A_B แต่ยังยืนยันไม่ได้ว่าสูตรแปลงและวิธีสอบเทียบ Dark/Blank เดิมตรงกับชุดวัดนี้`;
 }
 
 const pages = {home:'homeLink', sensor:'connectionLink', analysis:'analysisLink', tutorial:'tutorialLink', experiment:'experimentLink'};
