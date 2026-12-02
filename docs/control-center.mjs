@@ -62,13 +62,13 @@ paintProgress();
 
 const presentation=$('presentationDialog');
 const slides=[
-  ['PROJECT INTRODUCTION','Transforming Color into Spectrum','SPECTRAL LAB เชื่อมการอ่านสี RGB เข้ากับ Regression และการสร้าง Double Gaussian spectrum','ภาพรวมจากไฟล์และฐานข้อมูลในโปรเจกต์'],
-  ['SCIENTIFIC PRINCIPLE','From RGB to wavelength','การคำนวณใช้ค่าจากเซนเซอร์เป็นอินพุต แล้วประมาณพารามิเตอร์ความสูง จุดกึ่งกลาง และความกว้างของสองพีก Gaussian','สูตร RGB input ของฐานข้อมูลปัจจุบันยังไม่ยืนยันหน่วย'],
-  ['EXPERIMENTAL METHODOLOGY','Collect · summarize · reconstruct','ระบบจริงเก็บแพ็กเก็ตใหม่ภายใน 3 วินาที สรุปค่าเฉลี่ยและ sample SD ก่อนตรวจสอบโมเดลและสร้างกราฟช่วง 350–800 nm','ค่าบทเรียนที่เคลื่อนไหวเป็นตัวอย่างแยกจากการวัดจริง'],
-  ['HARDWARE DEMONSTRATION','ESP32-C3 · TCS34725 · Bluetooth','เมื่อเชื่อมต่ออุปกรณ์จริง เว็บรับ Raw RGB counts ผ่าน BLE และแสดงสถานะการรับข้อมูล','ต้องทดสอบกับฮาร์ดแวร์จริงก่อนนำเสนอผลการเชื่อมต่อ'],
-  ['LIVE SPECTRUM SIMULATION','Only a compatible model can run','Simulator จะใช้ Regression ของสารที่เลือกเมื่อ metadata ยืนยันชนิดอินพุตสอดคล้องกับ Raw Counts เท่านั้น','RGB input metadata ใน Snapshots ปัจจุบันเป็น unknown'],
-  ['RESEARCH RESULTS','Show the recorded model metrics','Dashboard แสดงค่า CV R² และ CV RMSE รายพารามิเตอร์จาก JSON จริง พร้อมข้อมูลแถวฝึกตามสาร','ไม่มี Overall R²/RMSE ที่เปรียบเทียบรวมกันได้ในชุดข้อมูลนี้'],
-  ['CONCLUSION','Validate before interpreting','ใช้ผลจากโมเดลที่ตรวจสอบหน่วยและผ่านการยืนยันกับข้อมูลอ้างอิง ก่อนสรุปผลการทดลองหรือประสิทธิภาพของระบบ','ใส่ผลและอภิปรายฉบับจริงหลังทดสอบเซนเซอร์และ UV–Vis reference']
+  ['บทนำ','จากสีสู่สเปกตรัม','สำรวจความสัมพันธ์ระหว่างสีที่เห็นกับแสงที่สารละลายดูดกลืน',''],
+  ['หลักการ','แสงที่ผ่านตัวอย่าง','เปรียบเทียบแสงที่ผ่านตัวอย่างกับแสงที่ผ่าน Blank',''],
+  ['เตรียมอุปกรณ์','พร้อมก่อนวัด','ตรวจการจัดวางอุปกรณ์และตัวอย่างกับครู',''],
+  ['สอบเทียบ','Dark และ Blank','เชื่อมต่อ Bluetooth จากนั้นวัด Dark และ Blank ตามลำดับ',''],
+  ['วัดตัวอย่าง','วัดต่อเนื่อง 3 วินาที','วางตัวอย่างให้นิ่งจนการวัดเสร็จ',''],
+  ['อ่านผล','λmax และ Amax','อ่านความยาวคลื่นและค่าการดูดกลืนที่ยอดของสเปกตรัมรวม','เมื่อแบบจำลองรองรับตัวอย่าง'],
+  ['อภิปราย','เปรียบเทียบกับผลอ้างอิง','บันทึกผลในหน้า Experiment และอภิปรายกับครู','']
 ];
 let slide=0;
 function renderSlide(){

@@ -151,12 +151,12 @@ function render(data) {
         facts.append(term, detail);
       }
       const link = document.createElement('a');
-      link.href = '#sensorCard';
+      link.href = '#analysis';
       link.className = 'chemical-link';
-      link.textContent = 'ดูข้อมูลใน Simulation';
+      link.textContent = 'ไปที่ Spectrum Analysis';
       const detail = document.createElement('button');
       detail.className = 'chemical-detail'; detail.type = 'button';
-      detail.textContent = 'รายละเอียดแบบจำลอง';
+      detail.textContent = 'ดูคำแนะนำ';
       detail.addEventListener('click', () => showRecord(snapshot, substance));
       body.append(eyebrow, title, status, facts, detail, link);
       card.append(visual, body);

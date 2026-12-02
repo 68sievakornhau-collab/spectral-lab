@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="วิเคราะห์ Raw RGB จากเซนเซอร์ BLE และสร้างสเปกตรัมการดูดกลืนด้วยโมเดล Gaussian">
+<meta name="description" content="ห้องเรียนสเปกโตรโฟโตมิเตอร์เสมือนสำหรับวัดค่าการดูดกลืนแสงและเรียนรู้จากสเปกตรัม">
 <meta name="theme-color" content="#ffffff">
 <title>SPECTRAL LAB — The Art of Light and Chemistry</title>
 <link rel="stylesheet" href="style.css">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="virtual-guide.css">
 <link rel="stylesheet" href="premium.css">
 <script type="module" src="app.mjs"></script>
+<script type="module" src="lessons.mjs"></script>
 <script type="module" src="virtual-guide.mjs"></script>
 <script type="module" src="showcase.mjs"></script>
 <script type="module" src="experience.mjs"></script>
@@ -69,18 +70,18 @@
 </svg>
 <header class="site-header"><div class="shell masthead">
   <a class="brand" href="#sensor"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24h26M5 22c7 0 7-15 12-15s5 15 10 15M6 22c8 0 10-8 14-8s5 8 8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><strong>SPECTRAL LAB</strong></a>
-  <nav aria-label="หน้าหลัก"><a id="connectionLink" href="#sensor" aria-current="page">Sensor Connection</a><a id="analysisLink" href="#analysis" hidden>RGB &amp; Spectrum</a></nav>
+  <nav class="lab-nav" aria-label="เมนูหลัก"><a id="homeLink" href="#home" aria-current="page">Home</a><a id="connectionLink" href="#sensor">Sensor Connection</a><a id="analysisLink" href="#analysis">Spectrum Analysis</a><a id="tutorialLink" href="#tutorial">Tutorial</a><a id="experimentLink" href="#experiment">Experiment</a></nav>
   <div class="header-actions"><details class="control-menu" id="controlMenu"><summary>Lab Controls <span aria-hidden="true">⌄</span></summary><div class="control-popover"><label for="motionMode">Motion profile</label><select id="motionMode"><option value="ultra">ULTRA</option><option value="balanced" selected>BALANCED</option><option value="performance">PERFORMANCE</option></select><button type="button" class="secondary" id="soundToggle" aria-pressed="false">Ambient sound · Off</button><button type="button" class="secondary" id="fullscreenToggle">Fullscreen</button><button type="button" class="secondary" id="presentationOpen">Presentation Mode</button><button type="button" class="secondary motion-toggle" id="reduceMotion" aria-pressed="false">Reduce Motion</button><p class="control-note">เสียงปิดเป็นค่าเริ่มต้น · การตั้งค่าบันทึกไว้ในอุปกรณ์นี้</p></div></details></div>
 </div></header>
 <main class="shell">
-<section id="sensor" aria-labelledby="heroTitle">
+<section id="home" aria-labelledby="heroTitle">
   <div class="hero">
     <div class="hero-copy">
       <p class="eyebrow">SPECTRAL LAB <span>·</span> THE ART OF LIGHT &amp; CHEMISTRY</p>
       <h1 id="heroTitle" tabindex="-1">Transforming<br><span>Color into Spectrum</span></h1>
       <p class="hero-subtitle">Where Chemistry Meets Mathematics and Technology</p>
       <p class="hero-tagline">สำรวจการวัดสีด้วยเซนเซอร์ RGB และแบบจำลองสเปกตรัมบนข้อมูลจริง</p>
-      <div class="hero-actions"><a class="hero-primary" href="#sensorCard">เริ่มต้นทดลอง <span aria-hidden="true">↗</span></a><a class="hero-secondary" href="#chemicalCollection">สำรวจคลังสาร <span aria-hidden="true">↓</span></a></div>
+      <div class="hero-actions"><a class="hero-primary" href="#sensor">เริ่มต้นทดลอง <span aria-hidden="true">↗</span></a><a class="hero-secondary" href="#chemicalCollection">สำรวจคลังสาร <span aria-hidden="true">↓</span></a></div>
     </div>
     <figure class="hero-figure"><svg class="lab-art" viewBox="0 0 670 470" aria-hidden="true" focusable="false">
 <defs>
@@ -181,10 +182,11 @@
     </figure>
   </div>
   <section class="chemical-section" id="chemicalCollection" aria-labelledby="chemicalTitle">
-    <div class="section-heading"><div><p class="eyebrow">SPECTRAL LIBRARY · REAL DATABASE</p><h2 id="chemicalTitle">A collection of color in chemistry</h2><p class="section-intro">สำรวจชนิดสารจากฐานข้อมูลจริง ภาพขวดเป็นภาพประกอบ ไม่ได้แสดงสีหรือผลทดลองที่วัดจริง</p></div><a class="text-link" href="#sensorCard">เปิด Spectrum Lab <span aria-hidden="true">↗</span></a></div>
+    <div class="section-heading"><div><h2 id="chemicalTitle">สารละลายที่ใช้เรียนรู้</h2><p class="section-intro">ภาพขวดใช้ประกอบบทเรียน</p></div><a class="text-link" href="#analysis">เปิด Spectrum Analysis <span aria-hidden="true">↗</span></a></div>
     <div class="chemical-grid" id="chemicalGrid" aria-live="polite"><p class="library-loading">กำลังอ่านสารจากฐานข้อมูลจริง…</p></div>
     <dialog class="chemical-dialog" id="chemicalDialog" aria-labelledby="chemicalDialogTitle">
-      <div class="dialog-head"><div><p class="eyebrow">DATABASE RECORD · SOURCE JSON</p><h3 id="chemicalDialogTitle">Chemical record</h3></div><button class="secondary dialog-close" id="chemicalDialogClose" type="button" aria-label="ปิดรายละเอียด">×</button></div>
+      <div class="dialog-head"><h3 id="chemicalDialogTitle">สารละลาย</h3><button class="secondary dialog-close" id="chemicalDialogClose" type="button" aria-label="ปิดรายละเอียด">×</button></div>
+      <p>ตรวจชื่อบนฉลากตัวอย่างก่อนเลือกสารในหน้า Spectrum Analysis และปฏิบัติตามคู่มือการทดลองของครู</p>
       <p class="dialog-intro">รายละเอียดที่อ่านจาก Snapshot ล่าสุดของสารนี้โดยตรง</p>
       <dl class="dialog-facts" id="chemicalDialogFacts"></dl>
       <h4>Regression &amp; Gaussian model metadata</h4><div class="dialog-models" id="chemicalDialogModels"></div>
@@ -223,12 +225,12 @@
       <p class="muted">สมการสาธิต A(λ) = H₁e<sup>−(λ−μ₁)²/(2σ₁²)</sup> + H₂e<sup>−(λ−μ₂)²/(2σ₂²)</sup></p>
     </div><div class="playground-chart"><div class="chart-label"><span>ILLUSTRATIVE MODEL</span><span>350–800 nm</span></div><canvas id="playgroundPlot" role="img" aria-label="กราฟสาธิต Double Gaussian ที่ปรับค่าได้"></canvas><div class="playground-legend"><span>Peak 1</span><span>Peak 2</span><span>Total</span></div></div></div>
   </section>
-  <section class="performance-section" id="researchDashboard" aria-labelledby="performanceTitle">
+  <section class="performance-section" id="researchDashboard" aria-labelledby="performanceTitle" hidden>
     <div class="section-heading"><div><p class="eyebrow">MODEL VALIDATION · SOURCE JSON</p><h2 id="performanceTitle">Research performance dashboard</h2><p class="section-intro">ค่าที่แสดงเป็น cross-validation metrics ของแบบจำลองรายพารามิเตอร์ ไม่ใช่เปอร์เซ็นต์ความแม่นยำ</p></div><label class="dashboard-select">สารที่ดู<select id="performanceSubstance" aria-label="เลือกสารสำหรับดูประสิทธิภาพ"></select></label></div>
     <div class="performance-kpis" id="performanceKpis"><p class="library-loading">กำลังโหลดเมตริกจริง…</p></div>
     <div class="performance-chart-card"><div class="chart-label"><span>PARAMETER-LEVEL CROSS-VALIDATION</span><span id="performanceCaption">ข้อมูลจริงจาก Snapshot ล่าสุด</span></div><canvas id="performancePlot" role="img" aria-label="กราฟแสดง Cross-validation R squared และ RMSE ของแต่ละพารามิเตอร์"></canvas><div class="performance-table" id="performanceTable" tabindex="0" role="region" aria-label="ค่าประสิทธิภาพจริงรายพารามิเตอร์"></div><p class="dashboard-caveat" id="performanceCaveat">Overall R²/RMSE ยังไม่มีค่าอ้างอิงรวมที่ตรวจสอบได้ ข้อมูลในปัจจุบันประเมินคนละ target และคนละหน่วย จึงไม่รวมค่าเพื่อหลีกเลี่ยงการสรุปที่ทำให้เข้าใจผิด ค่า CV ของพารามิเตอร์ Mean อาจเป็นค่าของโมเดลผู้สมัครก่อนที่ระบบเลือก Mean</p><p class="mathematical-note"><strong>อ่าน R² และ RMSE ร่วมกัน:</strong> R² = 1 − SSE/SST และ RMSE = √(SSE/n) ถ้าประเมิน target และชุดข้อมูลเดียวกัน SST คงเดิม เมื่อความคลาดเคลื่อนเพิ่ม R² จะลด แต่หากเทียบคนละชุดข้อมูลหรือ target ที่มีความแปรปรวนและหน่วยต่างกัน ทั้ง R² และ RMSE อาจเพิ่มพร้อมกันได้ จึงไม่ควรนำค่าแต่ละพารามิเตอร์มาเฉลี่ยรวมโดยไม่มีนิยาม</p></div>
   </section>
-  <section class="exhibition-section" id="researchExhibition" aria-labelledby="exhibitionTitle">
+  <section class="exhibition-section" id="researchExhibition" aria-labelledby="exhibitionTitle" hidden>
     <div class="section-heading"><div><p class="eyebrow">DIGITAL RESEARCH EXHIBITION</p><h2 id="exhibitionTitle">From sensor to spectrum</h2><p class="section-intro">เส้นทางของโครงงานอ้างอิงจากซอร์สเว็บ เซนเซอร์ และฐานข้อมูลที่มีในโปรเจกต์</p></div><button type="button" id="presentationOpenBottom" class="secondary">Open presentation mode</button></div>
     <div class="research-timeline">
       <article><span>01</span><h3>แสงและตัวอย่าง</h3><p>ใช้สัญญาณสีจากตัวอย่างในแนวทางวิเคราะห์ RGB — รายละเอียดแหล่งกำเนิดแสงและ protocol เต็มยังไม่อยู่ในไฟล์เว็บ</p><small>รายละเอียดฮาร์ดแวร์ที่ยังต้องเติมจากรายงานต้นฉบับ</small></article>
@@ -238,6 +240,19 @@
     </div>
     <p class="research-limit">ข้อมูลที่ยังไม่มีใน Workspace: เอกสารที่มาและวัตถุประสงค์ฉบับเต็ม, ผล UV–Vis อ้างอิงทั้งช่วงคลื่น, ค่า Overall validation ที่เทียบกันได้, และโครงสร้างโมเลกุลที่ยืนยันรูปเกลือ/ไฮเดรตแล้ว หน้านี้จึงไม่เติมข้อมูลเหล่านั้นขึ้นเอง</p>
   </section>
+</section>
+<section id="tutorial" aria-labelledby="tutorialTitle" hidden>
+  <h1 id="tutorialTitle" class="page-head" tabindex="-1">Tutorial</h1>
+  <ol class="card lesson-steps">
+    <li><strong>เตรียมอุปกรณ์</strong> ตรวจชุดเซนเซอร์ แหล่งแสง และคิวเวตต์กับครู</li>
+    <li><strong>เชื่อมต่อ Bluetooth</strong> เปิด Sensor Connection แล้วเลือกอุปกรณ์ของกลุ่ม</li>
+    <li><strong>สอบเทียบ</strong> วัด Dark และวัด Blank ที่ครูจัดให้ตามลำดับ</li>
+    <li><strong>เตรียมตัวอย่าง</strong> ใช้ตัวอย่างและคิวเวตต์ตามคู่มือของครู เช็ดผิวด้านนอกก่อนใส่ในช่องวัด</li>
+    <li><strong>เลือกสารละลาย</strong> เลือกชื่อให้ตรงกับฉลากใน Spectrum Analysis</li>
+    <li><strong>จำลองสเปกตรัม</strong> กด Simulate Spectrum เมื่อพร้อม และวางคิวเวตต์ให้นิ่งตลอด 3 วินาที</li>
+    <li><strong>อ่านผล</strong> ดูยอดของเส้นรวมเพื่อหา λmax และ Amax แล้วเปรียบเทียบกับสีที่สังเกต</li>
+    <li><strong>ส่งออก</strong> บันทึกกราฟเป็น PNG และตารางสเปกตรัมเป็น CSV เมื่อมีผลสำเร็จ</li>
+  </ol>
   <section class="virtual-guide" id="virtualGuide" data-step="1" data-pose="idle" aria-labelledby="guideTitle">
     <div class="guide-heading">
       <div><p class="guide-eyebrow"><span></span> INTERACTIVE LAB ORIENTATION</p><h2 id="guideTitle">ทดลองครั้งแรก เริ่มตรงนี้</h2><p class="guide-intro">นักวิทยาศาสตร์จะพาคุณรู้จักขั้นตอนตั้งแต่เชื่อมต่อเซนเซอร์ จนถึงการสร้างกราฟสเปกตรัม</p></div>
@@ -349,11 +364,18 @@
       </div>
     </div>
   </section>
+</section>
+<section id="experiment" aria-labelledby="experimentTitle" hidden>
+  <h1 id="experimentTitle" class="page-head" tabindex="-1">Experiment</h1>
+  <p>ใช้ข้อมูลจากการทดลองที่ครูดูแล หรือชุดข้อมูลสาธิตที่ครูระบุแหล่งที่มา</p>
+  <div id="lessonActivities" class="lesson-activities"></div>
+</section>
+<section id="sensor" aria-labelledby="sensorTitle" hidden>
+  <h1 id="sensorTitle" class="page-head" tabindex="-1">Sensor Connection</h1>
   <div class="card sensor-card" id="sensorCard" data-link="disconnected">
     <div class="signal-panel" aria-hidden="true"><span class="radio-icon"><svg viewBox="0 0 24 24"><path d="m6 6 12 12-6 4V2l6 4L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="signal-track"><i></i></span><span class="signal-terminal"></span></div>
     <div class="card-head"><div><h2>Sensor Connection</h2><p class="muted">ESP32-C3 Super Mini · TCS34725</p></div><span id="connection" class="status" role="status">Disconnected</span></div>
-    <dl class="sensor-readouts"><div><dt>Sensor Name</dt><dd id="device">—</dd></div><div><dt>Data Receiving Status</dt><dd id="dataState">รอการเชื่อมต่อ</dd></div><div><dt>Sensor Configuration Status</dt><dd id="settings">Unverified</dd></div></dl>
-    <p class="muted settings-note">ค่าที่ขอจากอุปกรณ์ 4× · 300 ms · External LED ON 100% · 1 วินาทีต่อแพ็กเก็ต ส่วน Averaging 8 ใช้กับตัวอย่างสี</p>
+    <dl class="sensor-readouts" hidden><div><dt>Sensor Name</dt><dd id="device">—</dd></div><div><dt>Data Receiving Status</dt><dd id="dataState">รอการเชื่อมต่อ</dd></div><div><dt>Sensor Configuration Status</dt><dd id="settings">Unverified</dd></div></dl>
     <p id="sensorNotice" class="notice" role="status"></p>
     <div class="sensor-actions">
       <div class="actions">
@@ -363,12 +385,18 @@
       <button class="secondary" id="continue" disabled>Continue to Analysis</button>
     </div>
   </div>
+  <section class="card calibration-card" aria-labelledby="calibrationTitle">
+    <h2 id="calibrationTitle">สอบเทียบอุปกรณ์</h2>
+    <p>วัด Dark ก่อนวัด Blank ใช้ตัวทำละลายอ้างอิงที่ครูจัดให้และวางคิวเวตต์ในตำแหน่งเดียวกับตัวอย่าง</p>
+    <div class="actions"><button id="captureDark" disabled>วัด Dark</button><button id="captureBlank" disabled>วัด Blank</button><button id="captureWhite" class="secondary" disabled>วัด White สำหรับภาพสี</button><button id="clearCalibration" class="secondary" disabled>ล้างค่าอ้างอิง</button></div>
+    <p id="calibrationStatus" class="notice" role="status">ยังไม่ได้สอบเทียบ</p>
+  </section>
 </section>
 <section id="analysis" aria-labelledby="analysisTitle" hidden>
   <div class="card-head page-head"><h1 id="analysisTitle" tabindex="-1">RGB &amp; Spectrum Simulation</h1><span class="status" id="analysisStatus" role="status">Disconnected</span></div>
   <div class="layout">
     <aside>
-      <div class="card live-card" id="liveCard">
+      <div class="card live-card" id="liveCard" hidden>
         <h2>Live RGB Monitor</h2><p class="muted">Sensor Raw Counts</p>
         <div class="counts"><div><span>R</span><strong id="rawR">—</strong><meter id="levelR" max="65535" value="0" aria-label="สัดส่วน Raw Red ต่อช่วง 16 บิต"></meter></div><div><span>G</span><strong id="rawG">—</strong><meter id="levelG" max="65535" value="0" aria-label="สัดส่วน Raw Green ต่อช่วง 16 บิต"></meter></div><div><span>B</span><strong id="rawB">—</strong><meter id="levelB" max="65535" value="0" aria-label="สัดส่วน Raw Blue ต่อช่วง 16 บิต"></meter></div></div>
         <div class="live-trend-head"><span>LIVE SENSOR TREND</span><span>Raw counts · latest 60 packets</span></div><div class="live-packet-count">Packets received this session <strong id="livePacketCount">0</strong></div><canvas id="liveRgbTrend" class="live-trend" role="img" aria-label="กราฟแนวโน้ม Raw RGB จากแพ็กเก็ตเซนเซอร์จริง"></canvas>
@@ -378,16 +406,18 @@
       <div class="card">
         <h2>Approximate Color Preview</h2>
         <div class="preview" id="swatch" aria-hidden="true"></div>
-        <div class="preview-meta"><span id="displayRGB">Display RGB (0–255) · —</span><output id="colorHex" aria-label="HEX Color">—</output></div>
-        <p class="muted readout-meta">Color Conversion Status · ยังไม่มีการสอบเทียบสี</p>
+        <div class="preview-meta" hidden><span id="displayRGB">—</span><output id="colorHex" aria-label="HEX Color">—</output></div>
+        <h3>ค่าการดูดกลืนแสงรายช่อง</h3>
+        <dl id="absorbanceReadout" class="report-facts" aria-live="polite"></dl>
       </div>
       <div class="card controls">
         <h2>Spectrum Simulation</h2>
         <label for="substance">Select Substance</label><select id="substance" disabled></select>
-        <p class="muted readout-meta">Regression Model · <span id="modelTypes">กำลังโหลด…</span></p>
+        <p hidden><span id="modelTypes"></span></p>
         <p id="databaseNote" class="notice" role="status">กำลังค้นหาโมเดลสารจากฐานข้อมูลจริง…</p>
-        <p class="muted readout-meta">เมื่อมีโมเดลที่ยืนยัน Sensor Raw Counts ระบบจะเก็บค่าเฉลี่ย RGB ใหม่ภายใน 3 วินาที แล้วสร้าง Gaussian Spectrum</p>
         <button id="simulate" disabled>Simulate Spectrum</button>
+        <button id="measureAbsorbance" class="secondary" disabled>วัดค่าการดูดกลืนแสง</button>
+        <p id="analysisNeedsCalibration" class="notice">ยังไม่ได้สอบเทียบ · <a href="#sensor">ไปที่การสอบเทียบ</a></p>
         <progress id="measurementProgress" aria-label="ความคืบหน้าการเก็บ RGB" max="3000" value="0" hidden></progress>
         <div class="measurement-ring-wrap" id="measurementRingWrap" hidden><div class="measurement-ring" id="measurementRing"><span id="measurementRingValue">0.0</span><small>s</small></div><span>เก็บข้อมูลต่อเนื่อง 3 วินาที</span></div>
         <p id="measurement" role="status"></p>
@@ -431,20 +461,20 @@
         <p id="reportEmpty" class="muted">รายงานจะแสดงเมื่อคำนวณสเปกตรัมสำเร็จ</p>
         <div id="analysisReport" hidden>
           <dl id="results"></dl>
-          <section><h3>Sample Information</h3><dl id="reportSample" class="report-facts"></dl></section>
-          <section><h3>Concentration Analysis</h3><dl id="reportConcentration" class="report-facts"></dl></section>
+          <section hidden><h3>Sample Information</h3><dl id="reportSample" class="report-facts"></dl></section>
+          <section hidden><h3>Concentration Analysis</h3><dl id="reportConcentration" class="report-facts"></dl></section>
           <section><h3>Gaussian Parameters</h3>
             <div class="report-table" tabindex="0" role="region" aria-label="Gaussian Parameters"><table>
-              <thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>Model key</th><th>Equation</th><th>ความหมาย</th></tr></thead>
+              <thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>ความหมาย</th></tr></thead>
               <tbody id="reportGaussian"></tbody>
             </table></div>
           </section>
-          <section><h3>Spectral Analysis</h3>
+          <section hidden><h3>Spectral Analysis</h3>
             <p id="reportWavelength"></p>
             <p id="reportEquation" class="report-equation"></p>
             <button id="copyEquation" class="secondary" type="button">Copy Equation</button>
           </section>
-          <section><h3>Model Performance</h3>
+          <section hidden><h3>Model Performance</h3>
             <dl id="reportModel" class="report-facts"></dl>
             <p id="reportValidationNote" class="muted">ค่า CV มาจากการประเมินโมเดลกับข้อมูลก่อนหน้าแบบเว้นหนึ่งระดับความเข้มข้นต่อรอบ ค่าในแถว Mean อาจเป็นของโมเดลผู้สมัครก่อนเลือกใช้ Mean ตัวอย่างปัจจุบันไม่มีสเปกตรัม UV–Vis อ้างอิงสำหรับคำนวณ R² หรือ RMSE</p>
             <div class="report-table" tabindex="0" role="region" aria-label="Historical model performance"><table>
@@ -452,7 +482,7 @@
               <tbody id="reportPerformance"></tbody>
             </table></div>
           </section>
-          <div class="actions export-actions">
+          <div class="actions export-actions" hidden>
             <button id="gaussianCsv" class="secondary" type="button">Export Gaussian Parameters as CSV</button>
             <button id="printReport" class="secondary" type="button">Print Report / Save as PDF</button>
             <button id="copyResults" class="secondary" type="button">Copy Results</button>

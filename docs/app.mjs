@@ -2,6 +2,7 @@ import {Sensor, bluetoothRequestOptions} from './ble.mjs';
 import {channels, snapshotsByDate, preview, reconstruct, summarize} from './science.mjs';
 import {drawChart, download, spectrumCsv} from './chart.mjs';
 import {Measurement} from './measurement.mjs';
+import {normalize, saturated, absorbance, colorSignal, measureAbsorbance} from './absorbance.mjs';
 import {buildReport, gaussianCsv, reportText} from './report.mjs';
 import './motion.mjs';
 import {showSensorPose, showAnalysisPose} from './scientist.mjs';
@@ -31,6 +32,7 @@ let snapshots = [], substanceCatalog = [], selectedSubstance = null, loadingMode
 let last = null, previewFrames = [], current = null, result = null;
 let report = null;
 let connectionFailed = false;
+let references = {dark:null, blank:null}, calibration = null;
 const model = () => selectedSubstance?.model;
 const receiving = () => status === 'receiving';
 const clock = new Intl.DateTimeFormat('th-TH', {timeStyle:'medium'});
@@ -57,39 +59,31 @@ function completeSubstance(substance) {
     (!params.has('baseline') || completeParameter(params.get('baseline')));
 }
 
-function rawCountsCompatible(substance) {
-  return substance?.rgbInputType === 'raw-counts' && completeSubstance(substance);
+function absorbanceCompatible(substance) {
+  return substance?.rgbInputType === 'channel-absorbance' &&
+    substance.rgbInputTransform === 'cm34725-dark-blank-v1' && completeSubstance(substance);
 }
 
 function substanceInputNotice(entry) {
-  if (!entry) return 'เลือกชนิดสารจากฐานข้อมูลก่อนเริ่มวิเคราะห์';
-  if (!entry.model || !entry.complete) return `ไม่พบ Regression และ Gaussian Parameters ที่ครบถ้วนสำหรับ ${entry.compound}`;
-  if (entry.model.rgbInputType === 'display-rgb') {
-    return `โมเดล ${entry.compound} ฝึกด้วย Display RGB (0–255) จึงใช้กับ Sensor Raw Counts ไม่ได้ ต้องใช้โมเดลที่ฝึกและบันทึกชนิดอินพุตเป็น raw-counts`;
-  }
-  const inputType = entry.model.rgbInputType;
-  if (typeof inputType === 'string' && inputType !== 'unknown') {
-    return `โมเดล ${entry.compound} ระบุอินพุตเป็น ${inputType} แต่ยังไม่มีสูตรแปลงจาก Sensor Raw Counts ที่เว็บรองรับ`;
-  }
-  const values = ['R','G','B'].map(key => {
-    const channel = entry.model.rows.map(row => row[key]);
-    return `${key} ${format(Math.min(...channel))}–${format(Math.max(...channel))}`;
-  }).join(', ');
-  return `ชุดฝึก ${entry.compound} มีค่า ${values} แต่ยังไม่ทราบหน่วยของข้อมูลฝึกและสูตรแปลงจาก Sensor Raw Counts จึงยังคำนวณจากเซนเซอร์ไม่ได้`;
+  if (!entry) return 'เลือกชนิดสารละลายก่อนเริ่มวิเคราะห์';
+  return `ยังยืนยันไม่ได้ว่าแบบจำลองของ ${entry.compound} รองรับค่าการดูดกลืนแสงจากชุดวัดนี้`;
 }
 
+const pages = {home:'homeLink', sensor:'connectionLink', analysis:'analysisLink', tutorial:'tutorialLink', experiment:'experimentLink'};
 function route() {
-  const analysis = location.hash === '#analysis';
-  if (analysis && !sessionStorage.getItem('spectral-visited')) {
-    location.replace('#sensor');
-    return;
-  }
-  $('sensor').hidden = analysis;
-  $('analysis').hidden = !analysis;
-  for (const [id, active] of [['connectionLink', !analysis], ['analysisLink', analysis]]) {
-    if (active) $(id).setAttribute('aria-current', 'page');
+  const requested = location.hash.slice(1);
+  const active = Object.hasOwn(pages, requested) ? requested : 'home';
+  for (const [page, id] of Object.entries(pages)) {
+    $(page).hidden = page !== active;
+    if (page === active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
+  return active;
+}
+
+function renderAbsorbance(stats) {
+  facts('absorbanceReadout', channels.map(key => ['A_' + key, stats ?
+    format(stats.mean[key]) + ' ± ' + format(stats.sd[key]) + ' SD' : '—']));
 }
 
 function controls() {
@@ -105,7 +99,15 @@ function controls() {
   $('disconnect').disabled = status === 'disconnected';
   $('continue').disabled = connecting || !receiving();
   $('substance').disabled = !!current || loadingModels || !substanceCatalog.length;
-  $('simulate').disabled = connecting || !!current || loadingModels || !receiving() || !model() || !selectedSubstance?.compatible;
+  const busy = connecting || !!current || !!calibration;
+  const ready = !busy && receiving() && !!references.blank;
+  $('analysisNeedsCalibration').hidden = !!references.blank;
+  $('simulate').disabled = !ready || loadingModels || !selectedSubstance?.compatible;
+  $('measureAbsorbance').disabled = !ready;
+  $('captureDark').disabled = busy || !receiving() || !lightsKnown(sensor.session?.state);
+  $('captureBlank').disabled = $('captureDark').disabled || !references.dark;
+  $('captureWhite').disabled = $('captureDark').disabled || !references.dark;
+  $('clearCalibration').disabled = busy || !references.dark;
   $('png').disabled = $('csv').disabled = !result || !!current;
 }
 
@@ -117,6 +119,7 @@ function clearResult() {
   $('plot').hidden = $('legend').hidden = true;
   $('chartEmpty').hidden = false;
   renderReport(null);
+  renderAbsorbance(null);
 }
 
 function facts(id, rows) {
@@ -152,11 +155,11 @@ function tableRows(id, rows) {
 export function renderReport(data) {
   $('reportEmpty').hidden = !!data;
   $('analysisReport').hidden = !data;
-  facts('results', data?.metrics ?? []);
+  facts('results', data?.metrics.filter(([label, value]) => label !== 'Concentration' || value !== 'Concentration unavailable') ?? []);
   facts('reportSample', data?.sample ?? []);
   facts('reportConcentration', data?.concentration.rows ?? []);
   facts('reportModel', data?.modelInfo ?? []);
-  tableRows('reportGaussian', data?.gaussian ?? []);
+  tableRows('reportGaussian', data?.gaussian.map(([label,value,unit,,,meaning]) => [label,value,unit,meaning]) ?? []);
   tableRows('reportPerformance', data?.performance ?? []);
   set('reportWavelength', data?.wavelengthDetails ?? '');
   set('reportEquation', data?.equation ?? '');
@@ -182,6 +185,7 @@ function setStatus(state, name) {
   if (name !== undefined) set('device', name);
   set('dataState', {disconnected:'รอการเชื่อมต่อ', waiting:'รอแพ็กเก็ต RGB', receiving:'กำลังรับ Raw RGB'}[state]);
   if (state !== 'receiving') {
+    if (state === 'disconnected') resetCalibration();
     last = null;
     previewFrames = [];
     set('rawMeta', 'รอข้อมูลจากอุปกรณ์');
@@ -209,6 +213,12 @@ const sensor = new Sensor({
       format((256 - state.atime) * 2.4) + ' ms · LED ' + (state.xled ? 'ON' : 'OFF') +
       ' ' + (state.xpwr ?? '—') + '% · ' + (state.rate ?? '—') + ' ms' : '';
     set('settings', (verified ? 'Verified by device' : 'Unverified') + details);
+    if (calibration?.frames && calibration.light !== illumination(state)) calibration.lightChanged = true;
+    if (references.blank && illumination(state) !== references.light) {
+      resetCalibration();
+      if (current) finish('สภาพแสงเปลี่ยนระหว่างวัด กรุณาสอบเทียบใหม่');
+    }
+    controls();
   },
   frame: frame => {
     last = frame;
@@ -226,7 +236,7 @@ const sensor = new Sensor({
     const average = Object.fromEntries(channels.map(key => [
       key, previewFrames.reduce((sum, f) => sum + f[key], 0) / previewFrames.length
     ]));
-    const color = preview(average);
+    const color = references.dark ? colorSignal(normalize({...frame,...average}), references) : preview(average);
     $('swatch').style.background = 'rgb(' + color.join(',') + ')';
     set('displayRGB', 'Display RGB (0–255) · ' + color.join(' / ') + ' · N=' + previewFrames.length);
     set('colorHex', '#' + color.map(channel => channel.toString(16).padStart(2, '0')).join('').toUpperCase());
@@ -235,10 +245,96 @@ const sensor = new Sensor({
     $('lastUpdated').dateTime = receivedAt.toISOString();
     document.dispatchEvent(new CustomEvent('spectral:rgb-frame', {detail:{R:frame.R,G:frame.G,B:frame.B,time:frame.time,sequence:frame.sequence}}));
     current?.measurement.accept(frame);
+    if (calibration?.frames && (frame.startedAt ?? frame.time) > calibration.start) {
+      calibration.frames.push(frame);
+    }
   }
 });
 
 if (bluetoothIssue) set('sensorNotice',bluetoothIssue);
+
+const lights = ['led','xled'];
+function lightsKnown(state) {
+  return !!state && lights.every(key => [0,1].includes(state[key]));
+}
+
+function illumination(state) {
+  return lightsKnown(state) ? [state.led, state.pwr, state.xled, state.xpwr].join('/') : null;
+}
+
+function resetCalibration() {
+  references = {dark:null, blank:null};
+  clearResult();
+  set('calibrationStatus', 'ยังไม่ได้สอบเทียบ');
+}
+
+async function waitUntil(session, ready, timeout) {
+  const deadline = performance.now() + timeout;
+  while (sensor.session === session && performance.now() < deadline) {
+    if (ready()) return;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  throw Error('ไม่ได้รับข้อมูลที่ต้องใช้ในการสอบเทียบ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่');
+}
+
+async function setLights(session, active, value) {
+  for (const key of active) await session.write(key.toUpperCase() + ' ' + value);
+  if (!active.length) return;
+  await session.write('STATE');
+  await waitUntil(session, () => active.every(key => session.state[key] === value), 4000);
+}
+
+async function captureReference(kind) {
+  const session = sensor.session;
+  const initial = session.state;
+  const light = illumination(initial);
+  const active = lights.filter(key => initial[key]);
+  const job = {};
+  calibration = job;
+  clearResult();
+  if (kind === 'dark') resetCalibration();
+  else if (kind === 'blank') { references.blank = null; references.light = null; }
+  const label = {dark:'Dark', blank:'Blank', white:'White'}[kind];
+  set('calibrationStatus', 'กำลังวัด ' + label + '…');
+  controls();
+  try {
+    if (kind !== 'dark' && !active.length) throw Error('เปิดแหล่งแสงของชุดวัดก่อนวัด ' + label);
+    let frames;
+    try {
+      if (kind === 'dark') await setLights(session, active, 0);
+      job.light = illumination(session.state);
+      job.start = performance.now();
+      job.frames = [];
+      const period = Math.max(initial.rate || 0, (256 - initial.atime) * 2.4 + 2.4);
+      await waitUntil(session, () => job.frames.length >= 11, (10 + 2) * period * 2 + 5000);
+      frames = job.frames.slice(1,11);
+      job.frames = null;
+      if (job.lightChanged || job.light !== illumination(session.state)) throw Error('สภาพแสงเปลี่ยน กรุณาสอบเทียบใหม่');
+    } finally {
+      job.frames = null;
+      if (kind === 'dark' && sensor.session === session) {
+        try { await setLights(session, active, 1); }
+        catch (error) { sensor.disconnect(); throw error; }
+      }
+    }
+    if (sensor.session !== session) throw Error('การเชื่อมต่อหยุดระหว่างสอบเทียบ');
+    if (kind !== 'dark' && frames.some(saturated)) throw Error('แสงมากเกินไป กรุณาให้ครูตรวจชุดวัด');
+    const value = summarize(frames.map(normalize)).mean;
+    const blankCheck = absorbance(value, {dark:references.dark, blank:value});
+    if (kind !== 'dark' && channels.some(key => !Number.isFinite(blankCheck[key]))) {
+      throw Error('สัญญาณ ' + label + ' ต่ำเกินไป กรุณาตรวจตัวอย่างอ้างอิงและแหล่งแสง');
+    }
+    references[kind] = value;
+    if (kind === 'blank') references.light = light;
+    set('calibrationStatus', references.blank ? 'สอบเทียบแล้ว · พร้อมวัดตัวอย่าง' :
+      'บันทึก ' + label + ' แล้ว · วาง Blank แล้วกดวัด');
+  } catch (error) {
+    set('calibrationStatus', error.message);
+  } finally {
+    calibration = null;
+    controls();
+  }
+}
 
 function listSubstances() {
   const groups = new Map();
@@ -248,7 +344,7 @@ function listSubstances() {
     groups.get(key).candidates.push({snapshot:database,substance});
   }
   substanceCatalog = [...groups.values()].map(group => {
-    const compatible = group.candidates.find(candidate => rawCountsCompatible(candidate.substance));
+    const compatible = group.candidates.find(candidate => absorbanceCompatible(candidate.substance));
     const complete = group.candidates.find(candidate => completeSubstance(candidate.substance));
     const selected = compatible || complete || group.candidates[0];
     return {...group, snapshot:selected.snapshot, model:selected.substance,
@@ -271,7 +367,7 @@ function refreshSubstance() {
     modelNames[parameter.model?.type] || (parameter.method === 'Mean' ? 'Mean' : null)).filter(Boolean));
   set('modelTypes', [...types].join(' · ') || '—');
   set('databaseNote', selectedSubstance?.compatible
-    ? `โหลดโมเดล Regression/Gaussian ล่าสุดที่ยืนยัน Sensor Raw Counts สำหรับ ${selectedSubstance.compound}`
+    ? ''
     : substanceInputNotice(selectedSubstance));
   set('measurement', '');
   delete $('measurement').dataset.state;
@@ -283,7 +379,7 @@ async function loadDatabase(source) {
   const attempt = ++reading;
   loadingModels = true;
   set('modelTypes','กำลังโหลด…');
-  set('databaseNote','กำลังค้นหาโมเดลสารที่สมบูรณ์และรองรับ Sensor Raw Counts…');
+  set('databaseNote','กำลังโหลดรายการสารละลาย…');
   controls();
   try {
     const data = snapshotsByDate(await source());
@@ -296,7 +392,7 @@ async function loadDatabase(source) {
       snapshots = []; substanceCatalog = []; selectedSubstance = null;
       $('substance').replaceChildren();
       set('modelTypes','—');
-      set('databaseNote','โหลดฐานข้อมูลจริงไม่ได้: ' + error.message);
+      set('databaseNote','โหลดรายการสารละลายไม่ได้ กรุณาลองเปิดหน้าใหม่');
     }
   } finally {
     if (attempt === reading) { loadingModels = false; controls(); }
@@ -317,7 +413,14 @@ function finish(reason) {
     if (frames.some(f => f.gain !== first.gain || f.atime !== first.atime)) {
       throw Error('Gain หรือ Integration Time เปลี่ยนระหว่างวัด กรุณาวัดใหม่');
     }
-    const stats = summarize(frames);
+    const stats = measureAbsorbance(frames, references);
+    renderAbsorbance(stats);
+    if (!capture.simulate) {
+      showAnalysisPose('completed');
+      set('measurement', 'วัดค่าการดูดกลืนแสงแล้ว');
+      controls();
+      return;
+    }
     if (!capture.selection.compatible) {
       throw Error(substanceInputNotice(capture.selection));
     }
@@ -333,13 +436,14 @@ function finish(reason) {
     result = predicted;
     showAnalysisPose('completed');
     set('measurement', result.outside.length
-      ? 'Extrapolation · RGB นอกช่วงฝึกในช่อง ' + result.outside.join(', ')
+      ? 'คำเตือน · ค่าที่วัดอยู่นอกช่วงที่แบบจำลองรองรับ'
       : 'เก็บข้อมูลและคำนวณสเปกตรัมเสร็จแล้ว');
   } catch (error) {
     clearResult();
     $('measurement').dataset.state = 'error';
     showAnalysisPose('inspecting');
-    set('measurement', error.message);
+    set('measurement', error.message.startsWith('Gaussian component')
+      ? 'คำนวณสเปกตรัมไม่ได้ เนื่องจากค่าพีกไม่อยู่ในเงื่อนไขที่ใช้สร้างกราฟ' : error.message);
   }
   controls();
 }
@@ -372,13 +476,15 @@ $('connect').addEventListener('click', () => {
   }).finally(() => { connecting = false; controls(); });
 });
 $('disconnect').onclick = () => sensor.disconnect();
+$('captureDark').onclick = () => captureReference('dark');
+$('captureBlank').onclick = () => captureReference('blank');
+$('captureWhite').onclick = () => captureReference('white');
+$('clearCalibration').onclick = () => { resetCalibration(); controls(); };
 $('continue').onclick = () => {
-  sessionStorage.setItem('spectral-visited', '1');
-  $('analysisLink').hidden = false;
   location.hash = 'analysis';
 };
-$('simulate').onclick = () => {
-  if ($('simulate').disabled) return;
+function startMeasurement(simulate) {
+  if ($(simulate ? 'simulate' : 'measureAbsorbance').disabled) return;
   const measurement = new Measurement(performance.now(), last.sequence);
   clearResult();
   delete $('measurement').dataset.state;
@@ -388,18 +494,20 @@ $('simulate').onclick = () => {
   $('measurementRingWrap').hidden = false;
   $('measurementRing').style.setProperty('--ring-progress','0%');
   set('measurementRingValue','3.0');
-  current = {model:model(), selection:selectedSubstance, measurement, timer:setInterval(() => {
+  current = {model:model(), selection:selectedSubstance, simulate, measurement, timer:setInterval(() => {
     const left = measurement.end - performance.now();
     progress.value = progress.max - left;
     $('measurementRing').style.setProperty('--ring-progress',String(Math.min(100,progress.value / progress.max * 100))+'%');
     set('measurementRingValue',Math.max(0,left / 1000).toFixed(1));
     if (left <= 0) finish();
-    else set('measurement', 'Collecting RGB Data · ' + (left / 1000).toFixed(1) + ' s · N=' + measurement.frames.length);
+    else set('measurement', 'กำลังวัดตัวอย่าง…');
   }, 50)};
   showAnalysisPose('analyzing');
-  set('measurement', 'Collecting RGB Data · 3.0 s');
+  set('measurement', 'กำลังวัดตัวอย่าง…');
   controls();
-};
+}
+$('simulate').onclick = () => startMeasurement(true);
+$('measureAbsorbance').onclick = () => startMeasurement(false);
 $('substance').onchange = selectSubstance;
 $('png').onclick = () => $('plot').toBlob(blob => {
   if (blob) download(blob, 'spectral-lab.png');
@@ -418,10 +526,9 @@ $('printReport').onclick = () => { if (report) window.print(); };
 setInterval(() => {
   if (last && performance.now() - last.time > 3500) setStatus('waiting');
 }, 250);
-$('analysisLink').hidden = !sessionStorage.getItem('spectral-visited');
 window.addEventListener('hashchange', () => {
-  route();
-  $(location.hash === '#analysis' && !$('analysis').hidden ? 'analysisTitle' : 'heroTitle').focus({preventScroll: true});
+  const active = route();
+  $(active === 'home' ? 'heroTitle' : active + 'Title').focus({preventScroll: true});
   window.scrollTo(0, 0);
 });
 
@@ -433,6 +540,7 @@ new ResizeObserver(([entry]) => {
   }
 }).observe(plot);
 route();
+renderAbsorbance(null);
 loadDatabase(async () => {
   const response = await fetch('simulation-databases.json');
   if (!response.ok) throw Error('โหลดฐานข้อมูลจากเว็บไซต์ไม่ได้ กรุณานำเข้า JSON');

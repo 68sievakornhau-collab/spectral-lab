@@ -61,11 +61,15 @@ const plot=$('playgroundPlot');
 const sliders=['H1','Mu1','Sigma1','H2','Mu2','Sigma2'];
 function values(){return Object.fromEntries(sliders.map(key=>[key,Number($('play'+key).value)]))}
 function drawPlayground(){
+  const {H1,Mu1,Sigma1,H2,Mu2,Sigma2}=values();
+  $('outH1').textContent=H1.toFixed(2);$('outMu1').textContent=Mu1.toFixed(0)+' nm';$('outSigma1').textContent=Sigma1.toFixed(0)+' nm';
+  $('outH2').textContent=H2.toFixed(2);$('outMu2').textContent=Mu2.toFixed(0)+' nm';$('outSigma2').textContent=Sigma2.toFixed(0)+' nm';
+  $('playgroundEquation').textContent=`A(λ) = ${H1.toFixed(2)}e^[−(λ−${Mu1.toFixed(0)})²/(2·${Sigma1.toFixed(0)}²)] + ${H2.toFixed(2)}e^[−(λ−${Mu2.toFixed(0)})²/(2·${Sigma2.toFixed(0)}²)]`;
   if(!plot.isConnected||!playgroundVisible)return;
   const width=Math.max(280,plot.clientWidth||700),height=310,ratio=devicePixelRatio||1;
   plot.width=Math.round(width*ratio);plot.height=Math.round(height*ratio);plot.style.height=height+'px';
   const ctx=plot.getContext?.('2d');if(!ctx){plot.setAttribute('aria-label','Canvas 2D is unavailable; slider values and equation remain available');return}ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);
-  const {H1,Mu1,Sigma1,H2,Mu2,Sigma2}=values(),left=51,right=width-15,top=18,bottom=height-36,max=Math.max(1,H1,H2)*1.15;
+  const left=51,right=width-15,top=18,bottom=height-36,max=Math.max(1,H1,H2)*1.15;
   ctx.strokeStyle='#e3e6e9';ctx.fillStyle='#737b84';ctx.font='10px system-ui';ctx.textAlign='right';
   for(let i=0;i<=4;i++){const y=top+(bottom-top)*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText((max*(1-i/4)).toFixed(2),left-6,y+3)}
   const x=nm=>left+(nm-350)/450*(right-left),y=abs=>bottom-abs/max*(bottom-top);
@@ -75,9 +79,6 @@ function drawPlayground(){
     for(let i=0;i<=450;i++){const nm=350+i;ctx[i?'lineTo':'moveTo'](x(nm),y(fn(nm)))}ctx.stroke();
   }
   ctx.fillStyle='#6c747d';ctx.textAlign='center';ctx.fillText('Wavelength (nm)',(left+right)/2,height-7);
-  $('outH1').textContent=H1.toFixed(2);$('outMu1').textContent=Mu1.toFixed(0)+' nm';$('outSigma1').textContent=Sigma1.toFixed(0)+' nm';
-  $('outH2').textContent=H2.toFixed(2);$('outMu2').textContent=Mu2.toFixed(0)+' nm';$('outSigma2').textContent=Sigma2.toFixed(0)+' nm';
-  $('playgroundEquation').textContent=`A(λ) = ${H1.toFixed(2)}e^[−(λ−${Mu1.toFixed(0)})²/(2·${Sigma1.toFixed(0)}²)] + ${H2.toFixed(2)}e^[−(λ−${Mu2.toFixed(0)})²/(2·${Sigma2.toFixed(0)}²)]`;
 }
 for(const key of sliders) $('play'+key).addEventListener('input',drawPlayground);
 let playgroundVisible=true;

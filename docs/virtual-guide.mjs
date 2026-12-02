@@ -8,9 +8,9 @@ if (guide) {
       status:'พร้อมเชื่อมต่อเซนเซอร์',caption:'STEP 01 · เตรียมการเชื่อมต่อ',pose:'inspecting',position:84,icon:'⌁'
     },
     {
-      title:'เลือกฐานข้อมูล',
-      description:'เลือก snapshot และสารเคมีที่ตรงกับตัวอย่าง เพื่อให้ระบบใช้แบบจำลองอ้างอิงที่เหมาะสม',
-      status:'เลือก snapshot และสารอ้างอิง',caption:'STEP 02 · เลือกฐานข้อมูลอ้างอิง',pose:'selecting',position:240,icon:'▤'
+      title:'สอบเทียบชุดวัด',
+      description:'วัด Dark เพื่อเก็บสัญญาณพื้นหลัง แล้ววัด Blank ที่ครูจัดให้เป็นตัวอ้างอิง',
+      status:'สอบเทียบก่อนวัดตัวอย่าง',caption:'STEP 02 · วัดค่าอ้างอิง',pose:'selecting',position:240,icon:'▤'
     },
     {
       title:'เตรียมแหล่งกำเนิดแสงและตัวอย่าง',
@@ -18,18 +18,18 @@ if (guide) {
       status:'จัดแนวแสงผ่านตัวอย่าง · ภาพสาธิต',caption:'STEP 03 · จัดแสงและตัวอย่าง',pose:'measuring',position:386,icon:'◉'
     },
     {
-      title:'วัดค่า Raw RGB',
-      description:'เซนเซอร์อ่านสัญญาณสีหลายเฟรม ระบบเก็บ Raw Counts และคำนวณค่าเฉลี่ยพร้อมส่วนเบี่ยงเบนมาตรฐาน',
-      status:'อ่าน RGB หลายเฟรม · ภาพสาธิตเท่านั้น',caption:'STEP 04 · อ่านค่า RGB จากตัวอย่าง',pose:'measuring',position:386,icon:'◉'
+      title:'วัดค่าการดูดกลืนแสง',
+      description:'เลือกสารให้ตรงกับตัวอย่าง วางคิวเวตต์ให้นิ่งตลอด 3 วินาที แล้วอ่านค่าการดูดกลืนแสงสามช่อง',
+      status:'วัดตัวอย่าง · ภาพสาธิต',caption:'STEP 04 · วัดค่าการดูดกลืนแสง',pose:'measuring',position:386,icon:'◉'
     },
     {
-      title:'วิเคราะห์ด้วย Regression',
-      description:'เมื่อชนิดและหน่วยอินพุตสอดคล้องกัน Regression จะประมาณพารามิเตอร์ Gaussian จากฐานข้อมูลของสารที่เลือก',
-      status:'จับคู่ RGB กับแบบจำลองอ้างอิง',caption:'STEP 05 · ประมาณพารามิเตอร์ Gaussian',pose:'analyzing',position:486,icon:'ƒ'
+      title:'จำลองสเปกตรัม',
+      description:'เมื่อแบบจำลองรองรับค่าที่วัดได้ กด Simulate Spectrum เพื่อแสดงสเปกตรัมรวม',
+      status:'ตรวจความพร้อมก่อนจำลอง',caption:'STEP 05 · จำลองสเปกตรัม',pose:'analyzing',position:486,icon:'ƒ'
     },
     {
-      title:'สร้างสเปกตรัม',
-      description:'พารามิเตอร์ Gaussian ที่คำนวณได้ใช้สร้างเส้นดูดกลืนช่วง 350–800 nm และแสดงผลให้ตรวจสอบหรือส่งออก',
+      title:'อ่านกราฟและส่งออก',
+      description:'อ่าน λmax และ Amax จากยอดเส้นรวม แล้วบันทึกภาพ PNG หรือตาราง CSV',
       status:'สาธิตการสร้างกราฟสเปกตรัม',caption:'STEP 06 · สร้างกราฟสเปกตรัม',pose:'presenting',position:486,icon:'∿'
     }
   ];
@@ -211,9 +211,7 @@ if (guide) {
     playing = false; clearTimers();
     if (!completed) guide.dataset.playback = 'paused';
     refreshControls();
-    const sensorCard = $('sensorCard');
-    sensorCard.scrollIntoView({behavior:motionIsReduced() ? 'auto' : 'smooth',block:'center'});
-    setTimeout(() => $('connect').focus({preventScroll:true}),motionIsReduced() ? 0 : 500);
+    location.hash = 'experiment';
   });
   function syncMotionPreference() {
     if (motionIsReduced()) {

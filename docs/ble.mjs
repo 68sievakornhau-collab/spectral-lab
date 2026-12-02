@@ -70,6 +70,12 @@ export class Sensor {
       this.events.status('waiting', device.name || 'BLE device');
       const service = await server.getPrimaryService(serviceId);
       const rx = await service.getCharacteristic('6e400002' + suffix);
+      session.write = async cmd => {
+        const bytes = new TextEncoder().encode(cmd + '\n');
+        if (rx.properties.write && rx.writeValueWithResponse) await rx.writeValueWithResponse(bytes);
+        else if (rx.properties.writeWithoutResponse && rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(bytes);
+        else await rx.writeValue(bytes);
+      };
       session.tx = await service.getCharacteristic('6e400003' + suffix);
       if (this.session !== session) return;
       const read = lineReader((packet, time, startedAt) => {
@@ -90,10 +96,7 @@ export class Sensor {
         for (const cmd of commands) {
           if (this.session !== session) return;
           if (cmd === 'STATE') session.enabled = true;
-          const bytes = new TextEncoder().encode(cmd + '\n');
-          if (rx.properties.write && rx.writeValueWithResponse) await rx.writeValueWithResponse(bytes);
-          else if (rx.properties.writeWithoutResponse && rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(bytes);
-          else await rx.writeValue(bytes);
+          await session.write(cmd);
         }
       } catch (error) {
         if (this.session === session) {

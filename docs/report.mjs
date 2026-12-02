@@ -86,13 +86,15 @@ export function buildReport(capture, stats, spectrum, measuredAt) {
     ['Amax', format(spectrum.maximum.total), 'ค่าการดูดกลืนสูงสุดของสเปกตรัมรวมที่ทำนาย']
   ];
   const rawCounts = model.rgbInputType === 'raw-counts';
+  const channelAbsorbance = model.rgbInputType === 'channel-absorbance';
   const sample = [
     ['Selected Substance', selection.compound],
     ['เวลาที่เริ่มวัด', measuredAt.toISOString()],
     ['ระยะเวลาเก็บข้อมูล', (measurement.end - measurement.start) / 1000 + ' s'],
     ['จำนวนเฟรม (N)', n],
     ...channels.map(key => ['Mean ' + key + ' ± Sample SD', format(mean[key]) + ' ± ' + format(sd[key]) + (rawCounts ? ' counts' : '')]),
-    ['Regression input', rawCounts ? 'raw-counts · sensor counts' : 'ยังไม่ยืนยันชนิดและหน่วย']
+    ['Regression input', rawCounts ? 'raw-counts · sensor counts' :
+      channelAbsorbance ? 'A_R / A_G / A_B · absorbance (ไม่มีหน่วย)' : 'ยังไม่ยืนยันชนิดและหน่วย']
   ];
   const performance = [...params.values()].filter(p => parameterRows.some(row => row.sourceKey === p.key)).map(p => [
     p.key, p.method || p.model?.type || '—', format(p.cvR2), format(p.cvRMSE),

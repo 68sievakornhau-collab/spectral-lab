@@ -60,9 +60,9 @@
 body[data-collecting] .live-card{border-color:#55cde9}
 body[data-collecting] #simulate{opacity:1;box-shadow:0 0 17px #338aca80}
 #connect:not(:disabled):hover,#simulate:not(:disabled):hover{box-shadow:0 0 0 2px #82eaff45,0 5px 26px #27b8e08c}
-#sensor:not([hidden]) .hero-copy,#sensor:not([hidden]) .hero-figure,#sensor:not([hidden]) .sensor-card,
+#home:not([hidden]) .hero-copy,#home:not([hidden]) .hero-figure,#sensor:not([hidden]) .sensor-card,
 #analysis:not([hidden]) .page-head,#analysis:not([hidden]) .card{animation:page-arrive .52s cubic-bezier(.18,.77,.26,1) backwards}
-#sensor .hero-figure,#analysis aside>.card:nth-child(1){animation-delay:.06s!important}
+#home .hero-figure,#analysis aside>.card:nth-child(1){animation-delay:.06s!important}
 #sensor .sensor-card,#analysis aside>.card:nth-child(2),#analysis .chart-card{animation-delay:.12s!important}
 #analysis aside>.card:nth-child(3),#analysis .results-card{animation-delay:.18s!important}
 @keyframes page-arrive{from{opacity:.16;transform:translate3d(0,11px,0) scale(.992)}to{opacity:1;transform:none}}

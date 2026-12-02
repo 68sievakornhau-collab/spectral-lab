@@ -125,3 +125,26 @@ button{border-color:#a78a5e;background:linear-gradient(115deg,#9b7540,#c5a572);c
 @media(prefers-reduced-motion:reduce){.cinematic-intro,.intro-prism,.intro-beam,.intro-out-spectrum,.intro-brand,.intro-tagline,.intro-light,.optical-beam,.light-token,.chemical-liquid,.chemical-card:hover .chemical-visual::after{animation:none!important;transition:none!important}.optical-beam{stroke-dasharray:none}.light-token{display:none}}
 html[data-motion-mode="performance"] .intro-light,html[data-motion-mode="performance"] .scene-particles,html[data-motion-mode="performance"] .molecular-field,html[data-motion-mode="performance"] .lab-art .vessel{animation:none!important}
 .parameter-explanation{grid-column:1/-1;color:#69727b;font-size:.7rem;line-height:1.55}
+.lab-nav{flex:1 1 auto;justify-content:center;gap:4px}
+.lab-nav a{padding:.48rem .65rem}
+.calibration-card,.lesson-activities,.lesson-steps{margin-block:1rem}
+.calibration-card .actions,.lesson-activities{margin-top:1rem}
+.lesson-steps{padding-inline-start:2.8rem}
+.lesson-steps li+li{margin-top:.5rem}
+.lesson-activities{display:grid;gap:12px}
+.lesson-activities summary{cursor:pointer;font-weight:750}
+.lesson-activities details>p,.lesson-activities details>label,.lesson-activities details>button{margin-top:.8rem}
+.lesson-activities label{display:block}
+.lesson-activities input,.lesson-activities select,.lesson-activities textarea{font:inherit;color:inherit;background:#fff;border:1px solid #d6c8ad;border-radius:6px;padding:.35rem}
+.lesson-activities input{min-width:8rem;width:100%}
+.lesson-activities textarea{display:block;width:100%;margin-top:.4rem}
+#measureAbsorbance{margin-block:.55rem}
+#analysis .layout{grid-template-columns:minmax(230px,1fr) minmax(0,3fr)}
+#guideReadout,#guideReadoutNote,#guideGaussian,#guideModelNote{display:none!important}
+#researchStrip,#chemicalDialog>.dialog-intro,#chemicalDialog>.dialog-facts,#chemicalDialog>.dialog-models,
+#chemicalDialog>h4,#chemicalDialog>.muted,#chemicalDialog>.chemical-record-plot,#chemicalDialog>.dialog-source-note{display:none!important}
+.chemical-body>.model-status,.chemical-body>.chemical-facts,.chemical-body>.chemical-index{display:none}
+@media(max-width:760px){
+  .lab-nav{order:3;flex-basis:100%;justify-content:flex-start}
+  #analysis .layout{grid-template-columns:minmax(0,1fr)}
+}
